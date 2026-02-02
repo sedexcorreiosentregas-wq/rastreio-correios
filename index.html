@@ -1,0 +1,931 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Rastreamento - Correios (Clone)</title>
+
+    <style>
+      /* =====================================================
+         // === RESET & BASE ===================================================== */
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      html,
+      body {
+        height: 100%;
+      }
+      body {
+        font-family: "Open Sans", Arial, sans-serif;
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+        background: #ffffff;
+        color: #222;
+      }
+
+      /* =====================================================
+         // === THEME COLORS (edit here) ===
+         // === where to change: colors, sizes, spacings ===
+         ===================================================== */
+      :root {
+        --cor-primaria: #005ca9; /* azul institucional */
+        --cor-amarela: #ffce00; /* amarelo Correios */
+        --cor-amarela-dark: #f0b900; /* tom um pouco mais escuro */
+        --cor-cinza-fundo: #f6f7f9; /* fundo de blocos */
+        --container-width: 1100px; /* largura central do layout */
+      }
+
+      /* =====================================================
+         // === TOP ACCESSIBILITY BAR (thin) ===
+         // === edit spacing/color: .top-bar / .top-container ===
+         ===================================================== */
+      .top-bar {
+        background: var(--cor-cinza-fundo);
+        border-bottom: 1px solid #e9e9e9;
+        padding: 6px 16px; /* reduzido para faixa mais compacta */
+        font-size: 12px;
+      }
+      .top-container {
+        max-width: var(--container-width);
+        margin: 0 auto;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+      }
+      .top-container .accessibility {
+        color: var(--cor-primaria);
+        font-weight: 600;
+        font-size: 12px;
+      }
+
+      /* =====================================================
+         // === MAIN HEADER (SLIM) - logo centered ===
+         // layout: hamburger left (absolute), logo center, enter right (absolute)
+         // edit sizes: .main-header padding, .logo img height
+         ===================================================== */
+      .main-header {
+        background: #fff;
+        border-bottom: 1px solid #eee;
+      }
+      .header-wrap {
+        max-width: var(--container-width);
+        margin: 0 auto;
+        position: relative; /* allows absolute children for left/right */
+        padding: 8px 16px; /* reduced height for slim look */
+        height: 56px; /* consistent header height */
+        display: flex;
+        align-items: center;
+        justify-content: center; /* center logo area */
+      }
+
+      /* left hamburger (absolute so logo stays centered) */
+      .header-left {
+        position: absolute;
+        left: 16px;
+        top: 50%;
+        transform: translateY(-50%);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .btn-hamburger {
+        background: transparent;
+        border: none;
+        padding: 6px;
+        cursor: pointer;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+      .btn-hamburger span {
+        width: 22px;
+        height: 2px;
+        background: var(--cor-primaria);
+        display: block;
+        border-radius: 2px;
+      }
+
+      /* right enter button (absolute) */
+      .header-right {
+        position: absolute;
+        right: 16px;
+        top: 50%;
+        transform: translateY(-50%);
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .btn-entrar {
+        background: var(--cor-amarela);
+        color: #222;
+        text-decoration: none;
+        padding: 8px 14px;
+        border-radius: 18px;
+        font-weight: 700;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .btn-entrar::after {
+        content: "➔";
+        font-weight: 700;
+      }
+
+      /* centered logo */
+      .logo-center {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .logo-center img {
+        height: 34px;
+        display: block;
+      }
+
+      /* small separator under header */
+      .header-sep {
+        height: 6px;
+        background: var(--cor-amarela);
+        width: 100%;
+        border-bottom: 1px solid rgba(0, 0, 0, 0.02);
+      }
+
+      /* =====================================================
+         // === MENU OVERLAY LATERAL (mobile overlay) ===
+         // edit width, colors in #sideMenu
+         ===================================================== */
+      #menuOverlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.55);
+        display: none;
+        z-index: 1200;
+      }
+      #menuOverlay.active {
+        display: block;
+      }
+
+      #sideMenu {
+        position: fixed;
+        top: 0;
+        left: -110%;
+        width: 80vw;
+        max-width: 380px;
+        height: 100vh;
+        background: var(--cor-amarela);
+        z-index: 1201;
+        transition: left 0.32s ease;
+        box-shadow: 6px 0 18px rgba(0, 0, 0, 0.16);
+        display: flex;
+        flex-direction: column;
+      }
+      #sideMenu.open {
+        left: 0;
+      }
+
+      .menu-header {
+        background: var(--cor-amarela-dark);
+        padding: 18px 16px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        min-height: 64px;
+      }
+      .menu-header .menu-title {
+        font-size: 20px;
+        font-weight: 700;
+        color: #222;
+      }
+      .menu-close {
+        background: none;
+        border: 0;
+        font-size: 22px;
+        cursor: pointer;
+        color: #222;
+      }
+
+      .menu-body {
+        padding: 8px 0;
+        overflow: auto;
+      }
+      .menu-item {
+        display: block;
+        padding: 18px 20px;
+        text-decoration: none;
+        color: #222;
+        font-size: 17px;
+        border-bottom: 1px solid rgba(0, 0, 0, 0.04);
+      }
+
+      /* =====================================================
+         // === MAIN CONTENT: breadcrumb, title, tracking card ===
+         ===================================================== */
+      .container {
+        max-width: var(--container-width);
+        margin: 18px auto;
+        padding: 0 16px 60px;
+      }
+
+      .breadcrumb {
+        font-size: 13px;
+        color: var(--cor-primaria);
+        margin-bottom: 12px;
+      }
+
+      .page-title {
+        font-size: 28px;
+        font-weight: 700;
+        color: #003157;
+        margin-bottom: 18px;
+        text-align: left;
+      }
+
+      .tracking-card {
+        background: var(--cor-cinza-fundo);
+        border-radius: 6px;
+        padding: 22px;
+        border: 1px solid rgba(0, 0, 0, 0.04);
+      }
+
+      .hint {
+        font-size: 14px;
+        color: #333;
+        margin-bottom: 10px;
+        line-height: 1.4;
+      }
+
+      /* inputs */
+      .input-field {
+        width: 100%;
+        height: 44px;
+        padding: 0 12px;
+        border-radius: 4px;
+        border: 1px solid #cfd6db;
+        font-size: 15px;
+        background: #fff;
+      }
+      .small-note {
+        font-size: 12px;
+        color: #666;
+        margin-bottom: 14px;
+        display: block;
+      }
+
+      /* captcha row - grid on desktop, stacked on mobile */
+      .captcha-row {
+        display: flex;
+        gap: 20px;
+        align-items: flex-start;
+        flex-wrap: wrap;
+        margin-top: 8px;
+      }
+      .captcha-box {
+        background: #fff;
+        border: 1px solid #e1e6ea;
+        border-radius: 6px;
+        padding: 10px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      canvas#captchaCanvas {
+        display: block;
+        width: 180px;
+        height: 56px;
+      }
+
+      .captcha-icons {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        margin-left: 6px;
+      }
+      .icon-btn {
+        background: transparent;
+        border: 0;
+        cursor: pointer;
+        color: var(--cor-primaria);
+        font-size: 18px;
+        padding: 4px;
+      }
+
+      /* button Consultar: medium width on desktop, full-width on mobile */
+      .btn-consult {
+        background: var(--cor-primaria);
+        color: #fff;
+        border: 0;
+        border-radius: 4px;
+        padding: 10px 26px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      .btn-area-desktop {
+        display: flex;
+        justify-content: flex-end;
+        margin-top: 12px;
+      }
+
+      .msg {
+        display: none;
+        margin-top: 10px;
+        text-align: right;
+        font-size: 13px;
+        color: #b71c1c;
+      }
+
+      /* promo banner */
+      .promo-banner {
+        background: var(--cor-primaria);
+        color: #fff;
+        padding: 34px 12px;
+        text-align: center;
+        margin-top: 22px;
+        font-weight: 700;
+      }
+
+      /* footer yellow blocks */
+      .footer-yellow {
+        background: var(--cor-amarela);
+        padding: 36px 12px;
+        margin-top: 18px;
+      }
+      .footer-inner {
+        max-width: var(--container-width);
+        margin: 0 auto;
+        display: flex;
+        gap: 40px;
+        flex-wrap: wrap;
+      }
+      .footer-col {
+        min-width: 200px;
+      }
+      .footer-col h3 {
+        font-size: 20px;
+        margin-bottom: 12px;
+        color: #222;
+      }
+      .footer-link {
+        display: block;
+        color: #222;
+        text-decoration: none;
+        padding: 8px 0;
+      }
+
+      /* =====================================================
+         // === RESPONSIVIDADE ===
+         // desktop: align left, mobile: center / stacked
+         ===================================================== */
+      @media (max-width: 900px) {
+        .page-title {
+          text-align: center;
+        }
+        .container {
+          padding: 0 12px 40px;
+        }
+        .header-wrap {
+          height: 62px;
+          padding: 10px 12px;
+        }
+        .logo-center img {
+          height: 30px;
+        }
+        .btn-entrar {
+          padding: 8px 10px;
+          border-radius: 18px;
+        }
+        .btn-entrar::after {
+          display: none;
+        } /* hide arrow on small screens for compact look */
+        .btn-area-desktop {
+          justify-content: center;
+        }
+        .captcha-row {
+          flex-direction: column;
+          align-items: center;
+        }
+        .captcha-input-wrap {
+          width: 100%;
+        }
+        .btn-consult {
+          width: 100%;
+          display: block;
+        }
+      }
+
+      @media (min-width: 901px) {
+        /* Desktop tweaks: wider container, button aligned right */
+        .container {
+          margin-top: 22px;
+        }
+        .btn-consult {
+          min-width: 150px;
+        }
+      }
+
+      /* small utility */
+      .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
+      }
+    </style>
+  </head>
+
+  <body>
+    <!-- =====================================================
+         // === TOP ACCESSIBILITY BAR ===
+         // // Edit location/text here if needed
+         ===================================================== -->
+    <div class="top-bar" role="region" aria-label="Barra de Acessibilidade">
+      <div class="top-container">
+        <div class="accessibility">Acessibilidade</div>
+        <div style="color: #666; font-size: 13px">Portal Correios</div>
+      </div>
+    </div>
+
+    <!-- =====================================================
+         // === MAIN HEADER (SLIM) - LOGO CENTERED ===
+         // hamburger left and Entrar right are absolute so logo stays centered
+         ===================================================== -->
+    <header class="main-header" role="banner">
+      <div class="header-wrap" role="presentation">
+        <!-- left: hamburger -->
+        <div class="header-left" aria-hidden="false">
+          <button id="openMenu" class="btn-hamburger" aria-label="Abrir menu">
+            <span></span><span></span><span></span>
+          </button>
+        </div>
+
+        <!-- center: logo (uses your image in imagens/Correios.png) -->
+        <div class="logo-center">
+          <a
+            href="https://www.google.com"
+            id="logoLink"
+            aria-label="Correios - Ir para o Google"
+          >
+            <img src="imagens/Correios.png" alt="Correios Logo" />
+          </a>
+        </div>
+
+        <!-- right: Entrar -->
+        <div class="header-right">
+          <a
+            class="btn-entrar"
+            href="https://www.google.com"
+            aria-label="Entrar"
+            >Entrar</a
+          >
+        </div>
+      </div>
+
+      <!-- thin yellow separator under header like reference -->
+      <div class="header-sep" aria-hidden="true"></div>
+    </header>
+
+    <!-- =====================================================
+         // === MENU OVERLAY (LEFT) ===
+         // edit order & links inside .menu-body
+         ===================================================== -->
+    <div id="menuOverlay" tabindex="-1" aria-hidden="true"></div>
+
+    <nav id="sideMenu" aria-hidden="true" aria-label="Menu principal">
+      <div class="menu-header" role="presentation">
+        <div class="menu-title">Menu</div>
+        <button id="closeMenu" class="menu-close" aria-label="Fechar menu">
+          ✕
+        </button>
+      </div>
+
+      <div class="menu-body" role="menu">
+        <!-- Order matches reference exactly -->
+        <a
+          class="menu-item"
+          href="https://www.google.com"
+          target="_blank"
+          rel="noopener noreferrer"
+          >Início</a
+        >
+        <a
+          class="menu-item"
+          href="https://www.google.com"
+          target="_blank"
+          rel="noopener noreferrer"
+          >Rastreamento</a
+        >
+        <a
+          class="menu-item"
+          href="https://www.google.com"
+          target="_blank"
+          rel="noopener noreferrer"
+          >Fale Conosco</a
+        >
+        <a
+          class="menu-item"
+          href="https://www.google.com"
+          target="_blank"
+          rel="noopener noreferrer"
+          >Busca Agências</a
+        >
+        <!-- extra items below (kept for realism) -->
+        <a
+          class="menu-item"
+          href="https://www.google.com"
+          target="_blank"
+          rel="noopener noreferrer"
+          >Perguntas frequentes</a
+        >
+        <a
+          class="menu-item"
+          href="https://www.google.com"
+          target="_blank"
+          rel="noopener noreferrer"
+          >Central de Atendimento</a
+        >
+      </div>
+    </nav>
+
+    <!-- =====================================================
+         // === MAIN CONTENT (breadcrumb, title, tracking box) ===
+         ===================================================== -->
+    <main class="container" role="main" aria-labelledby="pageTitle">
+      <!-- Breadcrumb -->
+      <div class="breadcrumb" aria-hidden="false">
+        Portal Correios &gt; Rastreamento
+      </div>
+
+      <!-- Title -->
+      <h1 id="pageTitle" class="page-title">Rastreamento</h1>
+
+      <!-- Tracking Card -->
+      <section class="tracking-card" aria-labelledby="pageTitle">
+        <p class="hint">
+          Deseja acompanhar seu objeto? Digite seu CPF/CNPJ ou
+          <strong>código*</strong> de rastreamento.
+        </p>
+
+        <!-- Input 1: Código de rastreio -->
+        <input
+          id="trackingCode"
+          class="input-field"
+          type="text"
+          placeholder="AA123456785BR"
+          aria-label="Código de rastreio"
+        />
+        <span class="small-note">* limite de 20 objetos</span>
+
+        <!-- CAPTCHA row: image + icons + input -->
+        <div class="captcha-row" aria-live="polite">
+          <div
+            class="captcha-box"
+            role="img"
+            aria-label="Imagem de verificação"
+          >
+            <canvas id="captchaCanvas" width="180" height="56"></canvas>
+            <div class="captcha-icons" aria-hidden="false">
+              <!-- audio icon placeholder -->
+              <button
+                class="icon-btn"
+                id="playAudio"
+                title="Ouvir código"
+                aria-label="Ouvir código"
+              >
+                🔊
+              </button>
+              <!-- refresh icon -->
+              <button
+                class="icon-btn"
+                id="refreshCaptcha"
+                title="Atualizar"
+                aria-label="Atualizar captcha"
+              >
+                🔄
+              </button>
+            </div>
+          </div>
+
+          <div class="captcha-input-wrap" style="flex: 1; min-width: 220px">
+            <label for="captchaInput" class="sr-only"
+              >Digite o texto mostrado</label
+            >
+            <p style="font-size: 13px; margin: 8px 0 6px">
+              Digite o texto contido na imagem
+            </p>
+            <input
+              id="captchaInput"
+              class="input-field"
+              type="text"
+              placeholder="Digite as letras"
+              aria-label="Campo do captcha"
+            />
+          </div>
+        </div>
+
+        <!-- Button area (desktop right, mobile full width) -->
+        <div class="btn-area-desktop">
+          <button id="enterBtn" class="btn-consult" type="button">
+            Consultar
+          </button>
+        </div>
+
+        <!-- error message -->
+        <div id="message" class="msg" role="status" aria-live="assertive">
+          Código ou Captcha incorretos.
+        </div>
+      </section>
+
+      <!-- Promo banner (fake but similar visual weight) -->
+      <div class="promo-banner" aria-hidden="true">
+        Banner Promocional Correios
+      </div>
+
+      <!-- Footer yellow sections -->
+      <section class="footer-yellow" aria-label="Fale Conosco e Sobre">
+        <div class="footer-inner">
+          <div class="footer-col">
+            <h3>Fale Conosco</h3>
+            <a class="footer-link" href="https://www.google.com"
+              >Registro de Manifestações</a
+            >
+            <a class="footer-link" href="https://www.google.com"
+              >Central de Atendimento</a
+            >
+            <a class="footer-link" href="https://www.google.com">Ouvidoria</a>
+            <a class="footer-link" href="https://www.google.com">Denúncia</a>
+          </div>
+
+          <div class="footer-col">
+            <h3>Sobre os Correios</h3>
+            <a class="footer-link" href="https://www.google.com"
+              >Identidade corporativa</a
+            >
+            <a class="footer-link" href="https://www.google.com"
+              >Educação e cultura</a
+            >
+            <a class="footer-link" href="https://www.google.com"
+              >Código de ética</a
+            >
+          </div>
+        </div>
+        <div style="text-align: center; margin-top: 14px">
+          © Copyright 2026 Correios
+        </div>
+      </section>
+    </main>
+
+    <!-- =====================================================
+         // === SCRIPTS: CAPTCHA, VALIDAÇÃO E MENU ===
+         // Comments show where to edit logic: VALIDATION & REDIRECTION
+         ===================================================== -->
+    <script>
+      // === CONFIG: change allowed code or destination here ===
+      // === Where to edit validation logic: CODIGO_CORRETO & DESTINATION ===
+      const CODIGO_CORRETO = "BR 283.383.938 QM";
+      const DESTINATION = "index2.html";
+
+      // captcha current text
+      let captchaAtual = "";
+
+      // === CAPTCHA GENERATOR (visual) ===
+      function gerarCaptcha() {
+        const canvas = document.getElementById("captchaCanvas");
+        const ctx = canvas.getContext("2d");
+        const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+        captchaAtual = "";
+        // clear
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        // background
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        // noise lines
+        for (let i = 0; i < 6; i++) {
+          ctx.strokeStyle = `rgba(0,0,0,${Math.random() * 0.12})`;
+          ctx.beginPath();
+          ctx.moveTo(
+            Math.random() * canvas.width,
+            Math.random() * canvas.height,
+          );
+          ctx.lineTo(
+            Math.random() * canvas.width,
+            Math.random() * canvas.height,
+          );
+          ctx.stroke();
+        }
+
+        // draw 5 random chars
+        for (let i = 0; i < 5; i++) {
+          const ch = chars.charAt(Math.floor(Math.random() * chars.length));
+          captchaAtual += ch;
+          const fontSize = 26 + Math.floor(Math.random() * 6);
+          ctx.font = `bold ${fontSize}px Arial`;
+          ctx.textBaseline = "middle";
+          const x =
+            16 + i * ((canvas.width - 32) / 5) + (Math.random() * 6 - 3);
+          const y = canvas.height / 2 + (Math.random() * 6 - 3);
+          ctx.save();
+          ctx.translate(x, y);
+          ctx.rotate((Math.random() - 0.5) * 0.35);
+          ctx.fillStyle = Math.random() > 0.5 ? "#222" : "#3a3a3a";
+          ctx.fillText(ch, 0, 0);
+          ctx.restore();
+        }
+
+        // random dots
+        for (let p = 0; p < 30; p++) {
+          ctx.fillStyle = `rgba(0,0,0,${Math.random() * 0.12})`;
+          ctx.beginPath();
+          ctx.arc(
+            Math.random() * canvas.width,
+            Math.random() * canvas.height,
+            Math.random() * 1.4,
+            0,
+            Math.PI * 2,
+          );
+          ctx.fill();
+        }
+      }
+
+      // === VALIDATION ===
+      function validarAcesso() {
+        const codeInput = document.getElementById("trackingCode").value.trim();
+        const captchaInput = document
+          .getElementById("captchaInput")
+          .value.trim();
+
+        const msg = document.getElementById("message");
+        msg.style.display = "none";
+
+        // Rule: both must match exactly (captcha case-insensitive)
+        if (
+          codeInput === CODIGO_CORRETO &&
+          captchaInput.toUpperCase() === captchaAtual.toUpperCase()
+        ) {
+          // redirect local file index2.html
+          window.location.href = DESTINATION;
+        } else {
+          msg.style.display = "block";
+          msg.textContent = "Código ou Captcha incorretos.";
+          // reset captcha and clear captcha input
+          gerarCaptcha();
+          document.getElementById("captchaInput").value = "";
+        }
+      }
+
+      // === MENU HANDLERS (open/close overlay) ===
+      const openMenuBtn = document.getElementById("openMenu");
+      const closeMenuBtn = document.getElementById("closeMenu");
+      const sideMenu = document.getElementById("sideMenu");
+      const menuOverlay = document.getElementById("menuOverlay");
+
+      function abrirMenu() {
+        sideMenu.classList.add("open");
+        menuOverlay.classList.add("active");
+        menuOverlay.style.display = "block";
+        sideMenu.setAttribute("aria-hidden", "false");
+        document.body.style.overflow = "hidden";
+      }
+      function fecharMenu() {
+        sideMenu.classList.remove("open");
+        menuOverlay.classList.remove("active");
+        menuOverlay.style.display = "none";
+        sideMenu.setAttribute("aria-hidden", "true");
+        document.body.style.overflow = "";
+      }
+
+      openMenuBtn.addEventListener("click", abrirMenu);
+      closeMenuBtn.addEventListener("click", fecharMenu);
+      menuOverlay.addEventListener("click", fecharMenu);
+      document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape" && sideMenu.classList.contains("open"))
+          fecharMenu();
+      });
+
+      // === Event bindings ===
+      document
+        .getElementById("refreshCaptcha")
+        .addEventListener("click", gerarCaptcha);
+      document
+        .getElementById("enterBtn")
+        .addEventListener("click", validarAcesso);
+
+      // Enter triggers validation (global)
+      document.addEventListener("keydown", function (e) {
+        if (e.key === "Enter") {
+          // avoid double submit if focus inside a control that handles Enter specially
+          e.preventDefault();
+          validarAcesso();
+        }
+      });
+
+      // audio placeholder (does nothing but kept for UI parity)
+      document
+        .getElementById("playAudio")
+        .addEventListener("click", function () {
+          // only decorative in this stage
+          alert(
+            "Áudio do captcha (simulado) — por enquanto apenas decorativo.",
+          );
+        });
+
+      // init
+      window.addEventListener("load", gerarCaptcha);
+      // =====================================================
+      // CONFIGURAÇÃO DE ACESSO
+      // =====================================================
+      // Código único permitido para redirecionamento
+      const CODIGO_VALIDO = "BR 283.383.938 QM";
+      // Arquivo de destino após validação
+      const PAGINA_DESTINO = "index2.html";
+
+      // =====================================================
+      // FUNÇÃO DE VALIDAÇÃO
+      // =====================================================
+      function validarRastreio() {
+        // Captura o valor do input de código (ID: trackingCode)
+        const inputCodigo = document
+          .getElementById("trackingCode")
+          .value.trim();
+
+        // Verifica se o código digitado é exatamente o código válido
+        if (inputCodigo === CODIGO_VALIDO) {
+          // Se correto, redireciona para a página de resultado
+          window.location.href = PAGINA_DESTINO;
+        } else {
+          // Se incorreto, exibe alerta simples conforme solicitado
+          alert("Código de rastreio incorreto.");
+        }
+      }
+
+      // =====================================================
+      // EVENTOS DE INTERAÇÃO (BOTÃO E ENTER)
+      // =====================================================
+
+      // Evento de clique no botão "Consultar" (ID: enterBtn)
+      document
+        .getElementById("enterBtn")
+        .addEventListener("click", function (e) {
+          e.preventDefault();
+          validarRastreio();
+        });
+
+      // Evento de pressionar a tecla "Enter" no campo de input
+      document
+        .getElementById("trackingCode")
+        .addEventListener("keydown", function (e) {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            validarRastreio();
+          }
+        });
+
+      // =====================================================
+      // LÓGICA DO MENU LATERAL (MANUTENÇÃO DE FUNCIONALIDADE)
+      // =====================================================
+      // Mantém a abertura e fechamento do menu sem alterar estrutura
+      const btnAbrir = document.getElementById("openMenu");
+      const btnFechar = document.getElementById("closeMenu");
+      const menu = document.getElementById("sideMenu");
+      const overlay = document.getElementById("menuOverlay");
+
+      if (btnAbrir) {
+        btnAbrir.onclick = () => {
+          menu.classList.add("open");
+          overlay.classList.add("active");
+          overlay.style.display = "block";
+        };
+      }
+
+      if (btnFechar) {
+        btnFechar.onclick = () => {
+          menu.classList.remove("open");
+          overlay.classList.remove("active");
+          overlay.style.display = "none";
+        };
+      }
+
+      // =====================================================
+      // CAPTCHA VISUAL (APENAS ESTÉTICO)
+      // =====================================================
+      // Mantém o desenho no canvas para não deixar o espaço vazio,
+      // mas não interfere na validação do código.
+      window.onload = function () {
+        const canvas = document.getElementById("captchaCanvas");
+        if (canvas) {
+          const ctx = canvas.getContext("2d");
+          ctx.font = "bold 30px Arial";
+          ctx.fillStyle = "#333";
+          ctx.fillText("R 8 S 2 Q", 30, 35); // Texto estático apenas para preenchimento visual
+        }
+      };
+    </script>
+  </body>
+</html>

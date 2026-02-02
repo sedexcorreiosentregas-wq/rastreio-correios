@@ -1,0 +1,430 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Rastreamento — Resultado | Correios</title>
+
+    <style>
+      /* === RESET & BASE === */
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      body {
+        font-family: "Open Sans", Arial, sans-serif;
+        background: #fff;
+        color: #333;
+        line-height: 1.6;
+      }
+
+      /* === CORES INSTITUCIONAIS === */
+      :root {
+        --cor-primaria: #005ca9; /* Azul Correios */
+        --cor-amarela: #ffce00; /* Amarelo Correios */
+        --cor-cinza-fundo: #f2f2f2; /* Faixa superior */
+        --cor-cinza-linha: #dcdcdc; /* Linha inativa */
+        --container-width: 1100px;
+      }
+
+      /* === HEADER (MANTIDO IGUAL À TELA 1) === */
+      .top-bar {
+        background: var(--cor-cinza-fundo);
+        border-bottom: 1px solid #e9e9e9;
+        padding: 6px 16px;
+        font-size: 12px;
+      }
+      .top-container {
+        max-width: var(--container-width);
+        margin: 0 auto;
+        display: flex;
+        justify-content: space-between;
+      }
+      .main-header {
+        background: #fff;
+        border-bottom: 1px solid #eee;
+        position: sticky;
+        top: 0;
+        z-index: 1000;
+      }
+      .header-wrap {
+        max-width: var(--container-width);
+        margin: 0 auto;
+        height: 56px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        position: relative;
+      }
+      .header-left {
+        position: absolute;
+        left: 16px;
+      }
+      .btn-hamburger {
+        background: transparent;
+        border: none;
+        cursor: pointer;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+      .btn-hamburger span {
+        width: 22px;
+        height: 2px;
+        background: var(--cor-primaria);
+        display: block;
+      }
+      .logo-center img {
+        height: 34px;
+      }
+      .header-sep {
+        height: 6px;
+        background: var(--cor-amarela);
+        width: 100%;
+      }
+
+      /* === CONTEÚDO PRINCIPAL === */
+      .container {
+        max-width: var(--container-width);
+        margin: 20px auto;
+        padding: 0 16px;
+      }
+      .breadcrumb {
+        font-size: 13px;
+        color: var(--cor-primaria);
+        margin-bottom: 15px;
+      }
+      .page-title {
+        font-size: 28px;
+        font-weight: bold;
+        color: #003157;
+        margin-bottom: 20px;
+      }
+
+      /* === STATUS TRACKER (BOLINHAS ALINHADAS) === */
+
+      .tracker-container {
+        margin: 40px auto;
+        max-width: 600px;
+        position: relative;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+
+      /* Linha conectora de fundo */
+      .tracker-line {
+        position: absolute;
+        top: 15px;
+        left: 0;
+        right: 0;
+        height: 2px;
+        background: var(--cor-cinza-linha);
+        z-index: 1;
+      }
+
+      /* Bolinhas */
+      .step {
+        position: relative;
+        z-index: 2;
+        text-align: center;
+        flex: 1;
+      }
+
+      .dot {
+        width: 30px;
+        height: 30px;
+        background: #fff;
+        border: 3px solid var(--cor-cinza-linha);
+        border-radius: 50%;
+        margin: 0 auto;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.3s;
+      }
+
+      .step.active .dot {
+        background: var(--cor-primaria);
+        border-color: var(--cor-primaria);
+      }
+
+      /* Texto abaixo da bolinha */
+      .step-label {
+        margin-top: 10px;
+        font-size: 14px;
+        color: #666;
+        font-weight: 400;
+      }
+
+      .step.active .step-label {
+        color: var(--cor-primaria);
+        font-weight: bold;
+      }
+
+      /* === STATUS E EVENTOS === */
+      .status-box {
+        text-align: center;
+        margin-top: 30px;
+        padding: 20px;
+        border-top: 1px solid #eee;
+      }
+
+      .status-main {
+        font-size: 22px;
+        font-weight: bold;
+        color: #222;
+        margin-bottom: 20px;
+      }
+
+      .event-list {
+        max-width: 700px;
+        margin: 0 auto;
+        border-top: 1px solid #eee;
+      }
+
+      .event-item {
+        display: flex;
+        padding: 15px 0;
+        border-bottom: 1px solid #f5f5f5;
+      }
+
+      .event-date {
+        width: 130px;
+        font-size: 13px;
+        color: #666;
+        font-weight: 600;
+        flex-shrink: 0;
+      }
+
+      .event-desc {
+        font-size: 14px;
+        color: #333;
+      }
+
+      .event-desc strong {
+        display: block;
+        font-size: 15px;
+        color: #000;
+      }
+
+      /* === FOOTER (MANTIDO IGUAL) === */
+      .footer-yellow {
+        background: var(--cor-amarela);
+        padding: 40px 20px;
+        margin-top: 50px;
+      }
+      .footer-inner {
+        max-width: var(--container-width);
+        margin: 0 auto;
+        display: flex;
+        gap: 50px;
+        flex-wrap: wrap;
+      }
+      .footer-col h3 {
+        font-size: 18px;
+        margin-bottom: 15px;
+      }
+      .footer-link {
+        display: block;
+        color: #333;
+        text-decoration: none;
+        padding: 5px 0;
+        font-size: 14px;
+      }
+
+      /* Responsividade */
+      @media (max-width: 600px) {
+        .tracker-container {
+          max-width: 100%;
+        }
+        .step-label {
+          font-size: 12px;
+        }
+        .event-date {
+          width: 100px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- HEADER -->
+    <div class="top-bar">
+      <div class="top-container">
+        <span style="color: var(--cor-primaria); font-weight: bold"
+          >Acessibilidade</span
+        >
+        <span style="color: #666">Portal Correios</span>
+      </div>
+    </div>
+
+    <header class="main-header">
+      <div class="header-wrap">
+        <div class="header-left">
+          <button class="btn-hamburger">
+            <span></span><span></span><span></span>
+          </button>
+        </div>
+        <div class="logo-center">
+          <img src="imagens/Correios.png" alt="Correios" />
+        </div>
+      </div>
+      <div class="header-sep"></div>
+    </header>
+
+    <!-- CONTEÚDO -->
+    <main class="container">
+      <div class="breadcrumb">Portal Correios > Rastreamento</div>
+
+      <h1 class="page-title">Rastreamento</h1>
+
+      <!-- Código do Objeto -->
+      <div
+        style="
+          font-size: 18px;
+          font-weight: bold;
+          color: var(--cor-primaria);
+          margin-bottom: 10px;
+        "
+      >
+        BR 283.383.938 QM
+      </div>
+
+      <!-- TRACKER DE BOLINHAS (AJUSTE FINO) -->
+      <div class="tracker-container">
+        <div class="tracker-line"></div>
+
+        <!-- Etapa 1: Postagem (Ativa) -->
+        <div class="step active">
+          <div class="dot"></div>
+          <div class="step-label">Postagem</div>
+        </div>
+
+        <!-- Etapa 2: Em trânsito (Inativa) -->
+        <div class="step">
+          <div class="dot"></div>
+          <div class="step-label">Em trânsito</div>
+        </div>
+
+        <!-- Etapa 3: Entrega (Inativa) -->
+        <div class="step">
+          <div class="dot"></div>
+          <div class="step-label">Entrega</div>
+        </div>
+      </div>
+
+      <!-- STATUS PRINCIPAL -->
+      <div class="status-box">
+        <div class="status-main">Objeto postado</div>
+
+        <!-- LISTA DE EVENTOS -->
+        <div class="event-list">
+          <div class="event-item">
+            <div class="event-date" id="currentDate"></div>
+            <div class="event-desc">
+              <strong>Objeto postado</strong>
+              Agência dos Correios - Brasil
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="footer-yellow">
+      <div class="footer-inner">
+        <div class="footer-col">
+          <h3>Fale Conosco</h3>
+          <a href="#" class="footer-link">Registro de Manifestações</a>
+          <a href="#" class="footer-link">Central de Atendimento</a>
+          <a href="#" class="footer-link">Ouvidoria</a>
+        </div>
+        <div class="footer-col">
+          <h3>Sobre os Correios</h3>
+          <a href="#" class="footer-link">Identidade corporativa</a>
+          <a href="#" class="footer-link">Educação e cultura</a>
+        </div>
+      </div>
+      <p style="text-align: center; margin-top: 30px; font-size: 12px">
+        © Copyright 2026 Correios
+      </p>
+    </footer>
+
+    <script>
+      // Coloca a data atual no evento
+      const now = new Date();
+      const dateStr =
+        now.toLocaleDateString("pt-BR") +
+        "<br>" +
+        now.getHours() +
+        ":" +
+        String(now.getMinutes()).padStart(2, "0");
+      document.getElementById("currentDate").innerHTML = dateStr;
+      // =====================================================
+      // GERAR DATA E HORA DO ACESSO
+      // =====================================================
+      function atualizarStatusPostagem() {
+        // Captura o momento exato do acesso
+        const agora = new Date();
+
+        // Formata a data (DD/MM/AAAA)
+        const data = agora.toLocaleDateString("pt-BR");
+
+        // Formata a hora (HH:MM)
+        const horas = String(agora.getHours()).padStart(2, "0");
+        const minutos = String(agora.getMinutes()).padStart(2, "0");
+        const horarioFormatado = `${horas}:${minutos}`;
+
+        // Monta a string final conforme o padrão solicitado
+        const stringFinal = `${data} às ${horarioFormatado}`;
+
+        // Insere a data/hora no elemento de data do evento (ID: currentDate ou eventDateNow)
+        // Nota: O código abaixo tenta os dois IDs comuns em suas versões anteriores
+        const elementoData =
+          document.getElementById("currentDate") ||
+          document.getElementById("eventDateNow");
+
+        if (elementoData) {
+          elementoData.innerHTML = stringFinal;
+        }
+      }
+
+      // =====================================================
+      // INICIALIZAÇÃO DA PÁGINA
+      // =====================================================
+      window.addEventListener("load", function () {
+        // Executa a função de data e hora assim que a página carrega
+        atualizarStatusPostagem();
+      });
+
+      // =====================================================
+      // LÓGICA DO MENU LATERAL (MANUTENÇÃO DE FUNCIONALIDADE)
+      // =====================================================
+      const btnAbrir2 = document.getElementById("openMenu");
+      const btnFechar2 = document.getElementById("closeMenu");
+      const menu2 = document.getElementById("sideMenu");
+      const overlay2 = document.getElementById("menuOverlay");
+
+      if (btnAbrir2) {
+        btnAbrir2.onclick = () => {
+          menu2.classList.add("open");
+          if (overlay2) {
+            overlay2.classList.add("active");
+            overlay2.style.display = "block";
+          }
+        };
+      }
+
+      if (btnFechar2) {
+        btnFechar2.onclick = () => {
+          menu2.classList.remove("open");
+          if (overlay2) {
+            overlay2.classList.remove("active");
+            overlay2.style.display = "none";
+          }
+        };
+      }
+    </script>
+  </body>
+</html>
